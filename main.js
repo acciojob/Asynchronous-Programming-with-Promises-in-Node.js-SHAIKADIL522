@@ -1,16 +1,41 @@
 const https = require('https');
 
 const searchTerm = process.argv[2];
+const BASE_URL = 'https://example.com/search?q='; // replace from README
 
 function fetchData(searchTerm) {
-  // TODO: Implement the Promise-based function to fetch data from the API based on the search term
-  
+  return new Promise((resolve, reject) => {
+    if (!searchTerm) return reject(new Error('Search term is required'));
+
+    https.get(BASE_URL + encodeURIComponent(searchTerm), (res) => {
+      if (res.statusCode !== 200) {
+        res.resume(); // discard the body
+        return reject(new Error(`Request failed: ${res.statusCode}`));
+      }
+
+      let body = '';
+      res.setEncoding('utf8');
+      res.on('data', (chunk) => (body += chunk));
+      res.on('error', reject);
+      res.on('end', () => {
+        try {
+          const data = JSON.parse(body);
+          if (Array.isArray(data) && data.length === 0) {
+            return reject(new Error('No results found'));
+          }
+          resolve(data);
+        } catch (err) {
+          reject(err);
+        }
+      });
+    }).on('error', reject);
+  });
 }
 
 fetchData(searchTerm)
   .then((data) => {
-    // TODO: Process the retrieved data
+    console.log(data);
   })
   .catch((error) => {
-    // TODO: Handle any errors that occur during the API request
+    console.error(error.message);
   });
